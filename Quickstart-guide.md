@@ -224,7 +224,7 @@ on all channels for the events. If we want to specify the concrete channel
 we should use the funtion `midin`:
 
 ~~~
-midin :: Sigs a => Int -> (Msg -> SE a) -> a
+midin :: Sigs a => Int -> (Msg -> SE a) -> SE a
 ~~~
 
 What if we want to play a pure tone on the first channel and the 
@@ -238,7 +238,8 @@ Prelude Csound.Base> let instr f msg = return $ 0.5 * sig (ampmidi msg 1) * fade
 Now let's set up everything and add some reverb:
 
 ~~~
-Prelude Csound.Base> vdac $ 0.5 * nreverb ((midin 1 $ instr osc) + (midin 2 $ instr saw)) 1 0.2
+Prelude Csound.Base> let effect x = return $ 0.5 * nreverb x 1 0.2
+Prelude Csound.Base> vdac $ effect =<< midin 1 (instr osc) + midin 2 (instr saw)
 ~~~
 
 The example shows that applying the effect is as simple as applying a function.
@@ -282,17 +283,17 @@ Event streams
 We can trigger an instrument with the event streams. Event stream 
 contains some primitive scalar csound-values (they are not signals).
 
-The most simple event stream is created with the function `metroE`:
+The most simple event stream is created with the function `metro`:
 
 ~~~
-metroE :: Sig -> Evt Unit
+metro :: Sig -> Evt Unit
 ~~~
 
 It creates a stream of repeating events. the first argument is 
 the frequency of the repetition (in Hz). Let's create a stream of notes:
 
 ~~~
-Prelude Csound.Base> let notes = fmap (const 440) $ metroE 2
+Prelude Csound.Base> let notes = fmap (const 440) $ metro 2
 ~~~
 
 Now we can trigger the instrument on the stream with the function `sched`:
@@ -340,7 +341,7 @@ The `ghci` converts numeric literals to integers, but we need a csound integer.
 Let's give the `ghci` a hint:
 
 ~~~
-Prelude Csound.Base> let notes = fmap (const (440::D)) $ metroE 2
+Prelude Csound.Base> let notes = fmap (const (440::D)) $ metro 2
 Prelude Csound.Base> :t notes
 notes :: Evt D
 ~~~
@@ -356,13 +357,13 @@ to all events on the stream. Let's make out events more intersting.
 We can play a list of events in the loop and make it faster:
 
 ~~~
-Prelude Csound.Base> let notes = cycleE [440::D, 330, 220] $ metroE 4
+Prelude Csound.Base> let notes = cycleE [440::D, 330, 220] $ metro 4
 ~~~
 
 Or we can play them at random and skip some elements with the inverse of the given frequency:
 
 ~~~
-Prelude Csound.Base> let notes = randSkip 0.75 $ oneOf [440::D, 330, 220] $ metroE 4
+Prelude Csound.Base> let notes = randSkip 0.75 $ oneOf [440::D, 330, 220] $ metro 4
 ~~~
 
 Event streams are monoids. We can merge two event streams together with 
